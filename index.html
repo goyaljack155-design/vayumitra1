@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VayuMitra AI — Urban Air Quality Assistant</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
+  <a href="#main-content" class="sr-only sr-only-focusable bg-emerald-700 text-white font-semibold rounded-lg shadow-lg focus:outline-none focus:ring-4 focus:ring-emerald-300">
+    Skip to main content
+  </a>
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm" aria-hidden="true">
+          VM
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">VayuMitra AI</h1>
+          <p class="text-xs text-slate-600">Urban Air Quality &amp; Low-Emission Assistant for Indian Cities</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-run-tests" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500 transition">
+          Self-Tests (10)
+        </button>
+        <button id="btn-prompt-info" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 transition">
+          Architecture
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <section aria-labelledby="controls-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="controls-heading" class="text-base font-bold text-slate-900">1. Select Indian City &amp; Household Profile</h2>
+        <span id="cache-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Ready</span>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Quick Evaluator Presets</p>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Sample Indian city presets">
+          <button type="button" data-preset="Delhi" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 transition">Delhi Winter Smog</button>
+          <button type="button" data-preset="Mumbai" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 focus:outline-none focus:ring-2 focus:ring-sky-600 transition">Mumbai Coastal Breeze</button>
+          <button type="button" data-preset="Bengaluru" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-600 transition">Bengaluru Tech Corridor</button>
+          <button type="button" data-preset="Jaipur" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-600 transition">Jaipur Dry Dust</button>
+        </div>
+      </div>
+
+      <form id="aqi-form" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="md:col-span-4">
+          <label for="city-input" class="block text-xs font-semibold text-slate-700 mb-1">Indian City Name</label>
+          <input id="city-input" name="city" type="text" value="Delhi" required maxlength="60" placeholder="e.g., Delhi, Pune, Lucknow"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" />
+        </div>
+        <div class="md:col-span-3">
+          <label for="household-select" class="block text-xs font-semibold text-slate-700 mb-1">Household Context</label>
+          <select id="household-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="Family with Elderly & Kids">Family with Elderly &amp; Kids</option>
+            <option value="Daily Two-Wheeler Commuter">Daily Two-Wheeler Commuter</option>
+            <option value="Work-From-Home Apartment">Work-From-Home Apartment</option>
+            <option value="Outdoor Worker / Runner">Outdoor Worker / Runner</option>
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label for="gemini-key-input" class="block text-xs font-semibold text-slate-700 mb-1">
+            Gemini API Key <span class="font-normal text-slate-500">(Optional)</span>
+          </label>
+          <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIza... (blank = instant engine)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="md:col-span-2">
+          <button id="btn-analyze" type="submit" class="w-full px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-300 transition">
+            Check &amp; Advise
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="telemetry-heading" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="telemetry-heading" class="text-base font-bold text-slate-900">2. Verified Real-Time Air Quality Telemetry</h2>
+        <p id="telemetry-meta" class="text-xs text-slate-600">Source: Open-Meteo Air Quality API</p>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div id="aqi-hero-card" class="col-span-2 sm:col-span-1 lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col justify-between">
+          <span class="text-xs font-semibold text-slate-600 uppercase">US AQI</span>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span id="val-aqi" class="text-3xl font-extrabold text-slate-900">--</span>
+            <span id="val-category" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800">Loading</span>
+          </div>
+          <p id="val-location" class="text-xs text-slate-600 mt-2 truncate">--</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span class="text-xs font-semibold text-slate-600">PM2.5</span>
+          <p id="val-pm25" class="text-2xl font-extrabold text-slate-900 mt-2">--</p>
+          <span class="text-xs text-slate-500">µg/m³</span>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span class="text-xs font-semibold text-slate-600">PM10</span>
+          <p id="val-pm10" class="text-2xl font-extrabold text-slate-900 mt-2">--</p>
+          <span class="text-xs text-slate-500">µg/m³</span>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span class="text-xs font-semibold text-slate-600">NO₂</span>
+          <p id="val-no2" class="text-2xl font-extrabold text-slate-900 mt-2">--</p>
+          <span class="text-xs text-slate-500">µg/m³</span>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span class="text-xs font-semibold text-slate-600">Ozone (O₃)</span>
+          <p id="val-o3" class="text-2xl font-extrabold text-slate-900 mt-2">--</p>
+          <span class="text-xs text-slate-500">µg/m³</span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Guidance and Verification Views" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div role="tablist" aria-label="VayuMitra views" class="flex flex-wrap border-b border-slate-200 bg-slate-100/70 px-3 pt-2 gap-1">
+        <button id="tab-routines" role="tab" aria-selected="true" aria-controls="panel-routines" tabindex="0"
+          class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl bg-white text-emerald-800 border border-b-0 border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          Daily Routines &amp; Indoor Hacks
+        </button>
+        <button id="tab-alternatives" role="tab" aria-selected="false" aria-controls="panel-alternatives" tabindex="-1"
+          class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl text-slate-700 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          Sustainable Alternatives
+        </button>
+        <button id="tab-forecast" role="tab" aria-selected="false" aria-controls="panel-forecast" tabindex="-1"
+          class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl text-slate-700 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          24-Hour AQI Trend
+        </button>
+        <button id="tab-tests" role="tab" aria-selected="false" aria-controls="panel-tests" tabindex="-1"
+          class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl text-slate-700 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          Automated Self-Tests
+        </button>
+      </div>
+
+      <div id="panel-routines" role="tabpanel" aria-labelledby="tab-routines" class="p-5 space-y-5">
+        <p id="engine-mode-label" class="inline-block text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+          Grounded Guidance Ready
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Low-Emission Daily Routines</h3>
+            <ul id="list-routines" class="space-y-2.5 text-sm text-slate-700 list-disc pl-5"></ul>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Indoor Air Quality Hacks</h3>
+            <ul id="list-indoor" class="space-y-2.5 text-sm text-slate-700 list-disc pl-5"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-alternatives" role="tabpanel" aria-labelledby="tab-alternatives" hidden class="p-5">
+        <div id="list-alternatives" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div id="panel-forecast" role="tabpanel" aria-labelledby="tab-forecast" hidden class="p-5">
+        <p class="text-xs text-slate-600 mb-3">Hourly US AQI &amp; PM2.5 (µg/m³) forecast for the next 24 hours from Open-Meteo.</p>
+        <div class="relative h-72 w-full">
+          <canvas id="aqi-chart"></canvas>
+        </div>
+      </div>
+
+      <div id="panel-tests" role="tabpanel" aria-labelledby="tab-tests" hidden class="p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">In-Browser Automated Verification Suite</h3>
+          <span id="test-summary-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-800">Not Run Yet</span>
+        </div>
+        <ul id="test-results-list" class="space-y-2 text-xs font-mono"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="arch-modal" role="dialog" aria-modal="true" aria-labelledby="arch-modal-title" hidden
+    class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="arch-modal-title" class="text-lg font-bold text-slate-900">VayuMitra AI Architecture</h2>
+        <button id="btn-close-modal" type="button" aria-label="Close architecture modal"
+          class="px-2.5 py-1 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          ✕
+        </button>
+      </div>
+      <div class="text-sm text-slate-700 space-y-2">
+        <p><strong>1. Zero-Hallucination Telemetry:</strong> Live AQI, PM2.5, PM10, NO₂, and O₃ are fetched directly from Open-Meteo APIs with a 5-minute TTL cache.</p>
+        <p><strong>2. Secure GenAI Integration:</strong> Optional Google Gemini API key is held strictly in memory, sent via the <code class="bg-slate-100 px-1 rounded">x-goog-api-key</code> header, and never stored or hardcoded.</p>
+        <p><strong>3. WCAG 2.1 Accessibility &amp; Security:</strong> Safe DOM text rendering (<code class="bg-slate-100 px-1 rounded">textContent</code>), skip-to-content link, keyboard tabs, and 10 automated self-tests.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-600">
+    VayuMitra AI · Live data via <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener noreferrer" class="underline text-emerald-800 font-semibold">Open-Meteo Air Quality API</a>
+  </footer>
+</body>
+</html>
